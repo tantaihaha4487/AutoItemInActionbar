@@ -7,6 +7,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.LingeringPotionSplashEvent;
@@ -50,11 +51,17 @@ public class PlayerListener implements Listener {
         Bukkit.getScheduler().runTaskLater(plugin, () -> commonRefillHandler.handle(player, item, hand), 1L);
     }
 
-    @EventHandler
+    // MONITOR + ignoreCancelled: only react to drops that other plugins (e.g. drop confirmation) did not cancel.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void PlayerDrop(PlayerDropItemEvent event) {
         Player player = event.getPlayer();
         final ItemStack item = event.getItemDrop().getItemStack().clone();
-        Bukkit.getScheduler().runTaskLater(plugin, () -> commonRefillHandler.handle(player, item), 1L);
+        scheduleDropRefill(() -> commonRefillHandler.handle(player, item));
+    }
+
+    // Test seam for the deferred drop refill.
+    void scheduleDropRefill(Runnable task) {
+        Bukkit.getScheduler().runTaskLater(plugin, task, 1L);
     }
 
     @EventHandler
